@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>GACHAVERSE ULTIMATE - By Izzy</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root { --primary: #ffd700; --success: #00ff88; --danger: #ff3366; --player1: #ff4444; --player2: #4444ff; }
+        body { font-family: 'Inter', sans-serif; background: #000; color: white; min-height: 100vh; overflow-x: hidden; }
+        body::before { content: ''; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at 20% 40%, rgba(255,215,0,0.15) 0%, transparent 50%), radial-gradient(circle at 80% 70%, rgba(0,255,136,0.1) 0%, transparent 50%); pointer-events: none; z-index: 1; animation: bgMove 20s infinite alternate; }
+        @keyframes bgMove { 0% { transform: scale(1); opacity:0.6; } 100% { transform: scale(1.05); opacity:1; } }
+        .glow-particle { position: fixed; width: 4px; height: 4px; background: radial-gradient(circle, #ffd700, transparent); border-radius: 50%; pointer-events: none; z-index: 2; animation: floatParticle 8s linear infinite; }
+        @keyframes floatParticle { 0% { transform: translateY(100vh) translateX(0) scale(1); opacity: 0; } 10% { opacity: 0.8; } 90% { opacity: 0.8; } 100% { transform: translateY(-20vh) translateX(calc(100px * var(--dir))) scale(0.5); opacity: 0; } }
+        .app-container, .login-card, .card { backdrop-filter: blur(4px); background: rgba(0,0,0,0.7); position: relative; z-index: 10; }
+        .snow-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+        /* Login & Drawer */
+        .login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); backdrop-filter: blur(20px); z-index: 10000; display: flex; justify-content: center; align-items: center; }
+        .login-card { background: rgba(0,0,0,0.8); backdrop-filter: blur(20px); border-radius: 48px; padding: 40px; width: 90%; max-width: 380px; text-align: center; border: 1px solid var(--primary); }
+        .login-card input { width:100%; padding:14px 18px; margin:12px 0; border-radius:40px; border:none; background:rgba(255,255,255,0.1); color:white; font-size:1rem; }
+        .login-card button { background: linear-gradient(135deg, var(--primary), #ffaa00); width:100%; padding:14px; border:none; border-radius:40px; font-weight:bold; cursor:pointer; }
+        .message { margin-top:15px; padding:10px; border-radius:30px; font-size:0.85rem; }
+        .message.success { background:rgba(0,255,136,0.2); color:#00ff88; }
+        .message.error { background:rgba(255,51,102,0.2); color:#ff3366; }
+        .menu-button { position:fixed; top:20px; left:20px; width:55px; height:55px; background:rgba(0,0,0,0.7); backdrop-filter:blur(16px); border-radius:30px; display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:200; border:1px solid var(--primary); }
+        .drawer { position:fixed; top:0; left:-280px; width:280px; height:100%; background:rgba(0,0,0,0.95); backdrop-filter:blur(20px); z-index:199; transition:left 0.3s; padding:80px 20px 30px; display:flex; flex-direction:column; gap:8px; border-right:1px solid var(--primary); overflow-y:auto; }
+        .drawer.open { left:0; }
+        .drawer-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:198; opacity:0; visibility:hidden; transition:0.3s; }
+        .drawer-overlay.open { opacity:1; visibility:visible; }
+        .drawer-btn { background:rgba(255,255,255,0.08); border:none; padding:14px 18px; border-radius:30px; color:white; font-weight:600; text-align:left; cursor:pointer; display:flex; gap:12px; }
+        .drawer-btn:hover { background:rgba(255,215,0,0.2); transform:translateX(5px); }
+        .drawer-btn.active { background:var(--primary); color:#1a1a2e; }
+        .app-container { max-width:550px; margin:0 auto; padding:75px 16px 30px; position:relative; z-index:10; }
+        .page { display:none; animation:pageSlide 0.4s; }
+        .page.active-page { display:block; }
+        @keyframes pageSlide { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+        .card { background:rgba(0,0,0,0.6); backdrop-filter:blur(8px); border-radius:48px; padding:28px 24px; margin-bottom:20px; border:1px solid rgba(255,255,255,0.2); }
+        .card-title { font-size:1.5rem; font-weight:700; color:var(--primary); text-align:center; margin-bottom:24px; }
+        .info-stats { display:flex; gap:15px; margin-bottom:20px; }
+        .info-card { background:rgba(0,0,0,0.5); border-radius:30px; padding:15px; flex:1; text-align:center; }
+        .online-indicator { display:inline-flex; align-items:center; gap:8px; background:rgba(0,0,0,0.5); padding:8px 16px; border-radius:40px; margin-top:10px; }
+        .online-dot { width:10px; height:10px; background:#00ff88; border-radius:50%; animation:pulse 1.5s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.5;} }
+        .digital-clock-home { text-align:center; font-family:'Orbitron',monospace; margin-top:20px; padding:15px; background:rgba(0,0,0,0.5); border-radius:40px; }
+        .time-home { font-size:2rem; font-weight:700; letter-spacing:4px; color:var(--primary); }
+        .date-home { font-size:0.8rem; margin-top:5px; opacity:0.8; }
+        /* Gacha Custom */
+        .custom-options { display:flex; flex-direction:column; gap:12px; margin:20px 0; }
+        .custom-option-input { display:flex; gap:10px; align-items:center; }
+        .custom-option-input input { flex:1; padding:12px; border-radius:40px; border:1px solid var(--primary); background:rgba(0,0,0,0.5); color:white; }
+        .remove-option { background:rgba(255,51,102,0.5); border:none; width:32px; height:32px; border-radius:30px; cursor:pointer; }
+        .add-option-btn { background:var(--primary); border:none; padding:12px; border-radius:40px; font-weight:bold; cursor:pointer; margin-top:5px; color:#1a1a2e; }
+        .result-box { background:rgba(0,0,0,0.5); border-radius:60px; padding:40px 20px; margin:20px 0; border:2px solid var(--primary); text-align:center; }
+        .answer { font-size:3rem; font-weight:800; color:var(--primary); }
+        .spin-btn { background:linear-gradient(135deg,var(--primary),#ffaa00); border:none; padding:16px; font-size:1.2rem; font-weight:bold; border-radius:60px; cursor:pointer; width:100%; color:#1a1a2e; }
+        .shortcut-info { display:flex; justify-content:center; gap:15px; margin-top:12px; font-size:0.7rem; opacity:0.6; flex-wrap:wrap; }
+        .shortcut-badge { background:rgba(255,215,0,0.2); padding:5px 12px; border-radius:30px; font-family:monospace; }
+        /* Timer & Stopwatch */
+        .timer-display { font-family:'Orbitron',monospace; font-size:3rem; text-align:center; background:rgba(0,0,0,0.5); padding:20px; border-radius:40px; margin:20px 0; }
+        .timer-buttons { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+        .timer-btn { background:rgba(255,255,255,0.1); border:none; padding:12px 20px; border-radius:40px; font-weight:bold; cursor:pointer; flex:1; min-width:80px; }
+        .timer-btn.primary { background:var(--primary); color:#1a1a2e; }
+        .timer-btn.danger { background:var(--danger); }
+        .timer-btn.success { background:var(--success); color:#1a1a2e; }
+        .lap-list { max-height:150px; overflow-y:auto; margin-top:15px; padding:10px; background:rgba(0,0,0,0.2); border-radius:30px; }
+        /* Tetris */
+        .tetris-container { display:flex; flex-direction:column; align-items:center; gap:15px; }
+        .tetris-game { display:flex; gap:20px; flex-wrap:wrap; justify-content:center; }
+        .tetris-board { background:#0a0a1a; border:2px solid var(--primary); border-radius:12px; display:grid; grid-template-columns:repeat(10,28px); background-color:#1a1a2e; }
+        .tetris-cell { width:28px; height:28px; border:1px solid rgba(255,255,255,0.05); }
+        .tetris-cell.filled { background:var(--primary); }
+        .tetris-info { background:rgba(0,0,0,0.5); padding:15px; border-radius:30px; text-align:center; min-width:120px; }
+        .tetris-score { font-size:1.8rem; font-weight:bold; color:var(--primary); }
+        .tetris-controls { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:15px; }
+        .tetris-btn { background:rgba(255,255,255,0.1); border:none; padding:10px 18px; border-radius:30px; font-weight:bold; cursor:pointer; color:white; }
+        .tetris-btn.primary { background:var(--primary); color:#1a1a2e; }
+        /* Suit, Dice, Snakes, Ludo, Boxing, Race, Mole, Cooler, Calculator, Stats, Ach (template singkat) */
+        .suit-buttons { display:flex; gap:20px; justify-content:center; margin:20px 0; }
+        .suit-choice { background:rgba(0,0,0,0.5); border:2px solid var(--primary); border-radius:60px; padding:15px 25px; font-size:2rem; cursor:pointer; }
+        .dice-value { font-size:4rem; text-align:center; background:rgba(0,0,0,0.5); padding:20px; border-radius:40px; margin:20px 0; }
+        .sl-board { display:grid; grid-template-columns:repeat(10,1fr); background:#1a1a2e; border-radius:12px; aspect-ratio:1/1; max-width:400px; margin:0 auto; border:2px solid var(--primary); }
+        .sl-cell { aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; font-size:0.7rem; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); position:relative; }
+        .sl-cell.player1 { background:#ff4444; box-shadow:0 0 0 2px white; }
+        .sl-cell.player2 { background:#4444ff; box-shadow:0 0 0 2px white; }
+        .ludo-board { display:grid; grid-template-columns:repeat(15,1fr); background:#1a1a2e; border-radius:12px; padding:10px; gap:2px; aspect-ratio:1/1; max-width:400px; margin:0 auto; border:2px solid var(--primary); }
+        .ludo-cell { background:rgba(255,255,255,0.1); border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:bold; }
+        .ludo-cell.p1 { background:#ff4444; }
+        .ludo-cell.p2 { background:#4444ff; }
+        .boxing-stats { display:flex; gap:15px; margin:20px 0; }
+        .boxing-player { background:rgba(0,0,0,0.5); padding:15px; border-radius:30px; flex:1; text-align:center; }
+        .boxing-health { width:100%; height:10px; background:#333; border-radius:10px; margin-top:10px; overflow:hidden; }
+        .boxing-health-fill { height:100%; background:var(--success); width:100%; transition:width 0.2s; }
+        .race-track { background:#2a2a3e; border-radius:30px; padding:15px; margin:15px 0; }
+        .race-car { background:var(--primary); padding:8px 15px; border-radius:30px; margin:8px 0; display:flex; justify-content:space-between; color:#1a1a2e; font-weight:bold; }
+        .mole-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:15px; margin:20px 0; }
+        .mole-hole { background:rgba(0,0,0,0.5); aspect-ratio:1/1; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:2rem; cursor:pointer; border:2px solid var(--primary); }
+        .mole-hole.active { background:var(--primary); color:#1a1a2e; transform:scale(1.05); }
+        .speed-slider { width:100%; margin:10px 0; }
+        .temp-gauge { background:rgba(0,0,0,0.5); border-radius:60px; padding:20px; text-align:center; }
+        .temp-value { font-size:4rem; font-weight:800; font-family:'Orbitron'; color:var(--primary); }
+        .temp-bar { width:100%; height:16px; background:#333; border-radius:20px; margin:15px 0; overflow:hidden; }
+        .temp-bar-fill { height:100%; background:linear-gradient(90deg, #00ff88, #ffd700, #ff3366); border-radius:20px; transition:width 0.3s; }
+        .cooler-fan { width:100px; height:100px; margin:20px auto; background:rgba(255,215,0,0.2); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:3rem; }
+        .cooler-fan.spin { animation:fanSpin 0.5s linear infinite; }
+        @keyframes fanSpin { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+        /* Tic Tac Toe + Difficulty */
+        .ttt-board { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; max-width:300px; margin:20px auto; background:rgba(0,0,0,0.4); padding:15px; border-radius:30px; }
+        .ttt-cell { background:rgba(255,255,255,0.1); aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; font-size:3rem; font-weight:bold; border-radius:20px; cursor:pointer; transition:0.1s; border:1px solid var(--primary); }
+        .ttt-cell:hover { background:rgba(255,215,0,0.3); }
+        .ttt-mode { display:flex; gap:15px; justify-content:center; margin-bottom:15px; flex-wrap:wrap; }
+        .ttt-mode-btn, .ttt-diff-btn { background:var(--primary); border:none; padding:8px 20px; border-radius:40px; font-weight:bold; cursor:pointer; color:#1a1a2e; }
+        /* Adventure (lebih panjang, menegangkan, pilihan maut) */
+        .adv-story { background:rgba(0,0,0,0.5); border-radius:30px; padding:20px; margin:15px 0; font-size:1rem; line-height:1.5; min-height:180px; }
+        .adv-buttons { display:flex; flex-direction:column; gap:12px; margin-top:15px; }
+        .adv-btn { background:var(--primary); border:none; padding:12px; border-radius:40px; font-weight:bold; cursor:pointer; color:#1a1a2e; }
+        .adv-stats { background:rgba(0,0,0,0.5); border-radius:30px; padding:12px; margin-top:15px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; font-size:0.9rem; }
+        /* Calculator & settings */
+        .calc-display { background:rgba(0,0,0,0.5); padding:20px; border-radius:30px; font-size:2rem; text-align:right; font-family:monospace; margin-bottom:15px; }
+        .calc-buttons { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+        .calc-btn { background:rgba(255,255,255,0.1); border:none; padding:18px; border-radius:30px; font-size:1.2rem; font-weight:bold; cursor:pointer; }
+        .calc-btn.operator { background:var(--primary); color:#1a1a2e; }
+        .calc-btn.equals { background:var(--success); color:#1a1a2e; }
+        .calc-clear { background:var(--danger); }
+        .stats-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+        .stat-card { background:rgba(0,0,0,0.5); border-radius:25px; padding:15px; text-align:center; }
+        .stat-number { font-size:1.8rem; font-weight:800; color:var(--primary); }
+        .history-list { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; max-height:200px; overflow-y:auto; padding:10px; }
+        .history-chip { background:rgba(255,215,0,0.2); padding:6px 14px; border-radius:30px; }
+        .request-item { background:rgba(0,0,0,0.5); border-radius:25px; padding:12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+        .achievement-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; max-height:400px; overflow-y:auto; padding:5px; }
+        .achievement-card { background:rgba(0,0,0,0.5); border-radius:20px; padding:12px 8px; text-align:center; opacity:0.6; filter:grayscale(0.5); }
+        .achievement-card.unlocked { opacity:1; filter:grayscale(0); border:1px solid var(--primary); background:rgba(255,215,0,0.2); }
+        .toggle-switch { width:52px; height:28px; background:#333; border-radius:30px; cursor:pointer; position:relative; }
+        .toggle-switch::after { content:''; width:24px; height:24px; background:white; border-radius:50%; position:absolute; top:2px; left:3px; transition:0.2s; }
+        .toggle-switch.active::after { left:25px; }
+        .toggle-switch.active { background:var(--primary); }
+        .setting-row { display:flex; justify-content:space-between; align-items:center; padding:14px 0; border-bottom:1px solid rgba(255,255,255,0.1); }
+        .register-section, .delete-section, .changepw-section, .expire-section { margin-top:20px; padding-top:20px; border-top:1px solid rgba(255,255,255,0.2); }
+        .register-section input, .delete-section input, .changepw-section input, .expire-section input, .expire-section select { width:100%; padding:12px; margin:8px 0; border-radius:40px; border:none; background:rgba(255,255,255,0.1); color:white; }
+        .register-section button, .changepw-section button, .expire-section button { background:var(--primary); width:100%; padding:12px; border-radius:40px; border:none; font-weight:bold; cursor:pointer; color:#1a1a2e; }
+        .delete-section button { background:linear-gradient(135deg,#ff3366,#cc0033); }
+        @keyframes shake { 0%,100%{ transform:rotate(0deg); } 25%{ transform:rotate(5deg); } 75%{ transform:rotate(-5deg); } }
+        .spinning { animation:shake 0.1s infinite; }
+        ::-webkit-scrollbar { width:6px; background:rgba(0,0,0,0.2); }
+        ::-webkit-scrollbar-thumb { background:var(--primary); border-radius:10px; }
+    </style>
+</head>
+<body>
+<canvas id="snowCanvas" class="snow-canvas"></canvas>
+<div id="loginOverlay" class="login-overlay"><div class="login-card"><h2>🔐 LOGIN</h2><input type="text" id="loginUsername" placeholder="Username"><input type="password" id="loginPassword" placeholder="Password"><button id="loginBtn">MASUK</button><div id="loginMessage" class="message"></div><div style="font-size:0.7rem;">Default: Izzy / Izzy</div></div></div>
+<div class="menu-button" id="menuButton"><div class="menu-icon">☰</div></div>
+<div class="drawer-overlay" id="drawerOverlay"></div>
+<div class="drawer" id="drawer">
+    <button class="drawer-btn active" data-page="home">🏠 HOME</button>
+    <button class="drawer-btn" data-page="gacha">🎲 GACHA</button>
+    <button class="drawer-btn" data-page="requests">📝 REQUEST</button>
+    <button class="drawer-btn" data-page="typefree">⌨️ TYPE FREE</button>
+    <button class="drawer-btn" data-page="stopwatch">⏱️ STOPWATCH</button>
+    <button class="drawer-btn" data-page="timer">⏲️ TIMER</button>
+    <button class="drawer-btn" data-page="tetris">🎮 TETRIS</button>
+    <button class="drawer-btn" data-page="suit">✊ SUIT</button>
+    <button class="drawer-btn" data-page="dicegame">🎲 DADU</button>
+    <button class="drawer-btn" data-page="snakes">🐍 ULAR TANGGA</button>
+    <button class="drawer-btn" data-page="ludo">🏆 LUDO</button>
+    <button class="drawer-btn" data-page="boxing">🥊 BOXING</button>
+    <button class="drawer-btn" data-page="race">🏎️ BALAP</button>
+    <button class="drawer-btn" data-page="mole">🐭 PUKUL TIKUS</button>
+    <button class="drawer-btn" data-page="cooler">❄️ COOLER</button>
+    <button class="drawer-btn" data-page="ttt">⭕ TIC TAC TOE</button>
+    <button class="drawer-btn" data-page="adventure">🗺️ PETUALANGAN++</button>
+    <button class="drawer-btn" data-page="calculator">🧮 KALKULATOR</button>
+    <button class="drawer-btn" data-page="stats">📊 STATS</button>
+    <button class="drawer-btn" data-page="achievements">🏆 ACHIEVE</button>
+    <button class="drawer-btn" data-page="settings">⚙️ SETTINGS</button>
+</div>
+<div class="app-container" id="appContainer" style="display:none;">
+    <!-- HOME -->
+    <div id="home" class="page active-page"><div class="card"><div class="card-title">🏠 WEB MULTIFUNGSI</div><div class="info-stats"><div class="info-card"><div style="font-size:2rem;">👥</div><div class="stat-number" id="totalAccounts">0</div></div><div class="info-card"><div style="font-size:2rem;">✅</div><div class="stat-number" id="onlineStatus">Online</div></div></div><div class="online-indicator"><div class="online-dot"></div><span id="currentUserDisplay">-</span> <span>aktif</span></div><div style="text-align:center; margin-top:15px; font-size:1.5rem; font-weight:bold; color:var(--primary);" id="greetingText">hola Izzy</div><div style="text-align:center; margin-top:10px; padding:8px; background:rgba(0,0,0,0.5); border-radius:30px;" id="expiredStatus">Status: Aktif</div><div class="digital-clock-home"><div class="time-home" id="clockTimeHome">--:--:--</div><div class="date-home" id="clockDateHome">--, -- -- ----</div></div></div></div>
+    <!-- GACHA & lainnya (sama seperti sebelumnya, tidak diubah) -->
+    <div id="gacha" class="page"><div class="card"><div class="card-title">🎰 GACHA CUSTOM</div><div class="custom-options" id="customOptionsContainer"></div><button class="add-option-btn" id="addOptionBtn">+ Tambah Pilihan</button><div class="result-box"><div class="answer" id="answer">???</div></div><button class="spin-btn" id="spinBtn">✨ SPIN</button><div class="shortcut-info"><span class="shortcut-badge">Space = Spin</span><span class="shortcut-badge">R = Reset</span></div></div></div>
+    <div id="requests" class="page"><div class="card"><div class="card-title">📝 REQUEST</div><div style="display:flex; gap:10px;"><input type="text" id="requestInput" placeholder="Tulis request..." style="flex:1; padding:12px; border-radius:40px; background:rgba(255,255,255,0.1);"><button id="addRequestBtn" style="background:var(--primary); border:none; padding:0 20px; border-radius:40px;">➕</button></div><button id="spinRequestBtn" class="spin-btn" style="margin:15px 0;">🎲 SPIN REQUEST</button><div id="requestList"></div><div>Total: <span id="totalRequestCount">0</span> | Pending: <span id="pendingCount">0</span></div></div></div>
+    <div id="typefree" class="page"><div class="card"><div class="card-title">⌨️ TYPE FREE</div><textarea id="typeFreeTextarea" rows="5" style="width:100%; padding:12px; border-radius:30px; background:rgba(0,0,0,0.5);"></textarea><button class="spin-btn" id="typeFreeSendBtn">KIRIM</button><div id="typeFreeOutput" style="margin-top:15px; padding:15px; background:rgba(0,0,0,0.5); border-radius:30px;"></div></div></div>
+    <div id="stopwatch" class="page"><div class="card"><div class="card-title">⏱️ STOPWATCH</div><div class="timer-display" id="stopwatchDisplay">00:00:00.00</div><div class="timer-buttons"><button class="timer-btn success" id="stopwatchStart">▶ Mulai</button><button class="timer-btn" id="stopwatchPause">⏸</button><button class="timer-btn danger" id="stopwatchReset">🔄</button><button class="timer-btn primary" id="stopwatchLap">⏱️ Lap</button></div><div id="lapList" class="lap-list"></div></div></div>
+    <div id="timer" class="page"><div class="card"><div class="card-title">⏲️ TIMER</div><input type="number" id="timerMinutes" placeholder="Menit" style="width:30%; background:rgba(255,255,255,0.1); border-radius:40px; padding:12px;" value="0"><input type="number" id="timerSeconds" placeholder="Detik" style="width:30%; background:rgba(255,255,255,0.1); border-radius:40px; padding:12px;" value="30"><div class="timer-display" id="timerDisplay">00:00</div><div class="timer-buttons"><button class="timer-btn success" id="timerStart">▶ Mulai</button><button class="timer-btn" id="timerPause">⏸</button><button class="timer-btn danger" id="timerReset">🔄</button></div></div></div>
+    <div id="tetris" class="page"><div class="card"><div class="card-title">🎮 TETRIS</div><div class="tetris-container"><div class="tetris-game"><div class="tetris-board" id="tetrisBoard"></div><div class="tetris-info"><div>SCORE</div><div class="tetris-score" id="tetrisScore">0</div><div>NEXT</div><div class="tetris-board" id="tetrisNext" style="grid-template-columns:repeat(4,28px);"></div></div></div><div class="tetris-controls"><button class="tetris-btn" id="tetrisLeft">◀</button><button class="tetris-btn" id="tetrisRight">▶</button><button class="tetris-btn" id="tetrisRotate">🔄</button><button class="tetris-btn" id="tetrisDown">▼</button><button class="tetris-btn primary" id="tetrisReset">New Game</button></div></div></div></div>
+    <div id="suit" class="page"><div class="card"><div class="card-title">✊ SUIT</div><div class="suit-buttons"><button class="suit-choice" data-suit="batu">✊</button><button class="suit-choice" data-suit="gunting">✌️</button><button class="suit-choice" data-suit="kertas">✋</button></div><div class="suit-result" id="suitResult">Pilih!</div></div></div>
+    <div id="dicegame" class="page"><div class="card"><div class="card-title">🎲 DADU</div><div class="dice-value" id="diceValue">-</div><button class="spin-btn" id="rollDiceBtn">LEMPAR</button></div></div>
+    <div id="snakes" class="page"><div class="card"><div class="card-title">🐍 ULAR TANGGA</div><select id="slPlayerCount" style="background:rgba(0,0,0,0.5); color:white; padding:8px; border-radius:20px;"><option value="2">2 Pemain</option><option value="3">3</option><option value="4">4</option></select><div id="slBoard" class="sl-board"></div><div class="sl-dice"><button class="sl-dice-btn" id="slRollDice">🎲 LEMPAR</button><div class="sl-dice-value" id="slDiceValue">-</div></div><div id="slStatus">Pilih jumlah pemain</div><button class="tetris-btn primary" id="slReset">Reset</button></div></div>
+    <div id="ludo" class="page"><div class="card"><div class="card-title">🏆 LUDO (2 Pemain)</div><div id="ludoBoard" class="ludo-board"></div><div class="ludo-dice"><button class="ludo-dice-btn" id="rollLudoDice">🎲 LEMPAR</button><div id="ludoDiceValue">-</div></div><div id="ludoStatus">Giliran: Merah</div><button class="tetris-btn primary" id="resetLudo">Reset</button></div></div>
+    <div id="boxing" class="page"><div class="card"><div class="card-title">🥊 BOXING</div><div class="boxing-stats"><div class="boxing-player"><div>PEM1</div><div class="boxing-health"><div class="boxing-health-fill" id="p1HealthFill"></div></div><div id="p1HealthText">100 HP</div><input type="range" id="p1MaxHpSlider" class="hp-slider" min="100" max="1000" value="100"><span id="p1MaxHpLabel">100</span></div><div class="boxing-player"><div>PEM2</div><div class="boxing-health"><div class="boxing-health-fill" id="p2HealthFill"></div></div><div id="p2HealthText">100 HP</div><input type="range" id="p2MaxHpSlider" class="hp-slider" min="100" max="1000" value="100"><span id="p2MaxHpLabel">100</span></div></div><div><button class="timer-btn primary" id="boxingPunch1">👊 P1 Pukul</button><button class="timer-btn primary" id="boxingPunch2">👊 P2 Pukul</button></div><div id="boxingLog" style="background:rgba(0,0,0,0.5); padding:10px; border-radius:30px;"></div><button class="tetris-btn primary" id="boxingReset">Reset</button></div></div>
+    <div id="race" class="page"><div class="card"><div class="card-title">🏎️ BALAP</div><select id="racePlayers" style="background:rgba(0,0,0,0.5); color:white; padding:8px; border-radius:20px;"><option value="2">2 Pemain</option><option value="3">3</option><option value="4">4</option></select><button class="tetris-btn primary" id="raceStartBtn">Mulai</button><div id="raceTrack" class="race-track"></div><div id="raceStatus"></div></div></div>
+    <div id="mole" class="page"><div class="card"><div class="card-title">🐭 PUKUL TIKUS</div><div>Skor: <span id="moleScore">0</span></div><label>Kecepatan: <input type="range" id="moleSpeed" min="300" max="1500" value="800" class="speed-slider"><span id="speedValue">800</span> ms</label><div class="mole-grid" id="moleGrid"></div><div><button class="tetris-btn primary" id="moleStart">Mulai</button><button class="tetris-btn" id="moleStop">Stop</button></div><div id="moleTimer">Waktu: 30s</div></div></div>
+    <div id="cooler" class="page"><div class="card"><div class="card-title">❄️ COOLER REAL</div><div class="temp-gauge"><div class="temp-value" id="cpuTemp">--°C</div><div class="temp-bar"><div class="temp-bar-fill" id="tempBarFill"></div></div><div class="cooler-fan" id="coolerFan">🌀</div><div id="coolerRecommend"></div><button class="spin-btn" id="coolDownBtn">💨 OPTIMALKAN</button><div id="coolerMessage" class="message"></div></div></div></div>
+    <!-- TIC TAC TOE + DIFFICULTY -->
+    <div id="ttt" class="page"><div class="card"><div class="card-title">⭕ TIC TAC TOE</div><div class="ttt-mode"><button class="ttt-mode-btn" data-mode="pvp">👥 Player vs Player</button><button class="ttt-mode-btn" data-mode="pvb">🤖 Player vs Bot</button></div><div class="ttt-mode" id="tttDifficultyDiv" style="display:flex;"><button class="ttt-diff-btn" data-diff="easy">🟢 Easy</button><button class="ttt-diff-btn" data-diff="medium">🟡 Medium</button><button class="ttt-diff-btn" data-diff="hard">🔴 Hard</button></div><div class="ttt-board" id="tttBoard"></div><div id="tttStatus" class="shortcut-info" style="margin-top:10px;">Pilih mode terlebih dahulu</div><button class="spin-btn" id="tttReset" style="margin-top:15px;">🔄 Reset Game</button></div></div>
+    <!-- ADVENTURE (lebih panjang, menegangkan, pilihan maut) -->
+    <div id="adventure" class="page"><div class="card"><div class="card-title">🗺️ PETUALANGAN (100+ JALUR | MENEGANGKAN)</div><div class="adv-story" id="advStory">Memuat...</div><div class="adv-buttons" id="advButtons"></div><div class="adv-stats"><span>🏆 Skor: <span id="advScore">0</span></span><span>❤️ Nyawa: <span id="advHealth">3</span></span><span>🎒 Item: <span id="advInv">-</span></span><button class="tetris-btn primary" id="resetAdventure" style="padding:4px 12px;">🔄 Mulai Ulang</button></div></div></div>
+    <div id="calculator" class="page"><div class="card"><div class="card-title">🧮 KALKULATOR</div><div class="calc-display" id="calcDisplay">0</div><div class="calc-buttons"><button class="calc-btn" data-num="7">7</button><button class="calc-btn" data-num="8">8</button><button class="calc-btn" data-num="9">9</button><button class="calc-btn operator" data-op="/">÷</button><button class="calc-btn" data-num="4">4</button><button class="calc-btn" data-num="5">5</button><button class="calc-btn" data-num="6">6</button><button class="calc-btn operator" data-op="*">×</button><button class="calc-btn" data-num="1">1</button><button class="calc-btn" data-num="2">2</button><button class="calc-btn" data-num="3">3</button><button class="calc-btn operator" data-op="-">-</button><button class="calc-btn" data-num="0">0</button><button class="calc-btn" data-num="00">00</button><button class="calc-btn" data-num=".">.</button><button class="calc-btn operator" data-op="+">+</button><button class="calc-btn calc-clear" id="calcClear">C</button><button class="calc-btn" id="calcBack">⌫</button><button class="calc-btn equals" id="calcEquals">=</button><button class="calc-btn" id="calcPercent">%</button></div></div></div>
+    <div id="stats" class="page"><div class="card"><div class="card-title">📊 STATS</div><div class="stats-grid"><div class="stat-card"><div class="stat-number" id="totalSpin">0</div><div>Spin</div></div><div class="stat-card"><div class="stat-number" id="totalYa">0</div><div>YA</div></div><div class="stat-card"><div class="stat-number" id="totalTidak">0</div><div>TIDAK</div></div><div class="stat-card"><div class="stat-number" id="persenYa">0%</div><div>Persen</div></div><div class="stat-card"><div class="stat-number" id="streak">0</div><div>Best Streak</div></div><div class="stat-card"><div class="stat-number" id="currentStreak">0</div><div>Current</div></div><div class="stat-card"><div class="stat-number" id="totalAchievements">0</div><div>Achieve</div></div><div class="stat-card"><div class="stat-number" id="totalRequests">0</div><div>Request</div></div></div><div class="history-list" id="historyList"></div></div></div>
+    <div id="achievements" class="page"><div class="card"><div class="card-title">🏆 PENCAPAIAN</div><div class="achievement-grid" id="achievementGrid"></div></div></div>
+    <div id="settings" class="page"><div class="card"><div class="card-title">⚙️ PENGATURAN</div><div class="setting-row"><span>🔊 Suara</span><div class="toggle-switch" id="soundToggle"></div></div><div class="setting-row"><span>🌙 Mode Gelap</span><div class="toggle-switch" id="darkModeToggle"></div></div><div class="expire-section" id="expireSection"><div>⏰ SET EXPIRED AKUN (Hanya Izzy/Ganteng)</div><select id="expireUserSelect"></select><select id="expireSelectOption"><option value="none">Tidak Expired</option><option value="1h">1 Jam</option><option value="1d">1 Hari</option><option value="7d">7 Hari</option></select><button id="setExpireBtn">Set Expired</button><div id="expireMessage" class="message"></div></div><div class="changepw-section"><div>🔑 GANTI PASSWORD</div><input type="password" id="oldPassword" placeholder="Lama"><input type="password" id="newPassword" placeholder="Baru"><input type="password" id="confirmPassword" placeholder="Konfirmasi"><button id="changePasswordBtn">UBAH</button><div id="changePwMessage" class="message"></div></div><div class="register-section"><div>📝 DAFTAR AKUN</div><input type="text" id="regUsername" placeholder="Username"><input type="password" id="regPassword" placeholder="Password"><input type="password" id="regConfirm" placeholder="Konfirmasi"><button id="registerBtn">DAFTAR</button><div id="registerMessage" class="message"></div></div><div class="delete-section"><div style="color:#ff3366;">⚠️ HAPUS AKUN</div><input type="text" id="deleteUsername" placeholder="Username"><input type="password" id="deletePassword" placeholder="Password"><button id="deleteAccountBtn">HAPUS</button><div id="deleteMessage" class="message"></div></div><button class="spin-btn" id="logoutBtn" style="background:#ff3366;">🚪 LOGOUT</button><button class="spin-btn" id="resetAllBtn" style="background:#ff3366; margin-top:10px;">💣 RESET DATA</button></div></div>
+</div>
+<script>
+    // ========== INISIALISASI & DATA GLOBAL (sama seperti sebelumnya, tidak diubah) ==========
+    function initDefaultUser() { let users = JSON.parse(localStorage.getItem('gacha_users') || '{}'); if (!users['Izzy']) users['Izzy'] = 'Izzy'; if (!users['Ganteng']) users['Ganteng'] = 'Ganteng'; localStorage.setItem('gacha_users', JSON.stringify(users)); }
+    initDefaultUser();
+
+    let totalSpin = 0, totalYa = 0, totalTidak = 0, currentStreak = 0, maxStreak = 0, history = [], requests = [], soundEnabled = true, darkMode = true, audioCtx = null, currentUser = null, typeFreeCount = 0;
+    let customOptions = ["Coba Lagi", "Berhasil", "Gagal", "Coba Sekali Lagi", "Luar Biasa!"];
+    let achievements = { firstSpin: false, tenSpins: false, fiftySpins: false, hundredSpins: false, firstRequest: false, fiveRequests: false, firstType: false, tenType: false, firstSuit: false, firstDice: false, firstSnakes: false, snakesWinner: false, firstLudo: false, firstBoxing: false, firstRace: false, firstMole: false, firstCooler: false, firstAdventure: false, firstTicTacToe: false };
+    let expiredData = JSON.parse(localStorage.getItem('expired_dates') || '{}');
+    function isExpired(username) { return expiredData[username] ? Date.now() > expiredData[username] : false; }
+
+    function saveData() { if (!currentUser) return; localStorage.setItem(`${currentUser}_totalSpin`, totalSpin); localStorage.setItem(`${currentUser}_totalYa`, totalYa); localStorage.setItem(`${currentUser}_totalTidak`, totalTidak); localStorage.setItem(`${currentUser}_currentStreak`, currentStreak); localStorage.setItem(`${currentUser}_maxStreak`, maxStreak); localStorage.setItem(`${currentUser}_history`, JSON.stringify(history)); localStorage.setItem(`${currentUser}_requests`, JSON.stringify(requests)); localStorage.setItem(`${currentUser}_sound`, soundEnabled); localStorage.setItem(`${currentUser}_achievements`, JSON.stringify(achievements)); localStorage.setItem(`${currentUser}_typeFreeCount`, typeFreeCount); localStorage.setItem(`${currentUser}_customOptions`, JSON.stringify(customOptions)); }
+    function loadUserData() { if (!currentUser) return; totalSpin = parseInt(localStorage.getItem(`${currentUser}_totalSpin`)) || 0; totalYa = parseInt(localStorage.getItem(`${currentUser}_totalYa`)) || 0; totalTidak = parseInt(localStorage.getItem(`${currentUser}_totalTidak`)) || 0; currentStreak = parseInt(localStorage.getItem(`${currentUser}_currentStreak`)) || 0; maxStreak = parseInt(localStorage.getItem(`${currentUser}_maxStreak`)) || 0; history = JSON.parse(localStorage.getItem(`${currentUser}_history`)) || []; requests = JSON.parse(localStorage.getItem(`${currentUser}_requests`)) || []; soundEnabled = localStorage.getItem(`${currentUser}_sound`) !== 'false'; typeFreeCount = parseInt(localStorage.getItem(`${currentUser}_typeFreeCount`)) || 0; let savedOptions = localStorage.getItem(`${currentUser}_customOptions`); if (savedOptions) customOptions = JSON.parse(savedOptions); let savedAch = localStorage.getItem(`${currentUser}_achievements`); if (savedAch) achievements = { ...achievements, ...JSON.parse(savedAch) }; updateAllUI(); updateCustomOptionsUI(); updateExpiredStatusUI(); }
+    function updateHomeInfo() { const users = JSON.parse(localStorage.getItem('gacha_users') || '{}'); document.getElementById('totalAccounts').innerText = Object.keys(users).length; document.getElementById('currentUserDisplay').innerText = currentUser || '-'; document.getElementById('greetingText').innerText = `hola ${currentUser || ''}`; }
+    function updateExpiredStatusUI() { if (!currentUser) return; const expired = isExpired(currentUser); const statusDiv = document.getElementById('expiredStatus'); if (expired) { statusDiv.innerHTML = '⚠️ AKUN EXPIRED!'; statusDiv.style.backgroundColor = 'rgba(255,51,102,0.3)'; } else { statusDiv.innerHTML = '✅ Akun Aktif'; statusDiv.style.backgroundColor = 'rgba(0,255,136,0.2)'; } }
+    function playClickSound() { if (!soundEnabled) return; try { if (!audioCtx) audioCtx = new AudioContext(); const osc = audioCtx.createOscillator(), gain = audioCtx.createGain(); osc.connect(gain); gain.connect(audioCtx.destination); osc.frequency.value = 880; gain.gain.value = 0.08; osc.start(); gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.2); osc.stop(audioCtx.currentTime + 0.2); } catch (e) { } }
+    function applyDarkMode(isDark) { if (isDark) document.body.classList.remove('light-mode'); else document.body.classList.add('light-mode'); darkMode = isDark; if (currentUser) localStorage.setItem(`${currentUser}_darkMode`, darkMode); }
+    function updateAllUI() {
+        document.getElementById('totalSpin').innerText = totalSpin; document.getElementById('totalYa').innerText = totalYa; document.getElementById('totalTidak').innerText = totalTidak;
+        let persen = totalSpin > 0 ? Math.round((totalYa / totalSpin) * 100) : 0; document.getElementById('persenYa').innerText = persen + '%';
+        document.getElementById('streak').innerText = maxStreak; document.getElementById('currentStreak').innerText = currentStreak;
+        document.getElementById('totalRequests').innerText = requests.length; let achCount = Object.values(achievements).filter(v => v === true).length; document.getElementById('totalAchievements').innerText = achCount;
+        document.getElementById('totalRequestCount').innerText = requests.length; document.getElementById('pendingCount').innerText = requests.filter(r => !r.answer).length;
+        const historyList = document.getElementById('historyList'); historyList.innerHTML = ''; [...history].reverse().slice(0, 30).forEach(h => { historyList.innerHTML += `<span class="history-chip">${h}</span>`; });
+        const reqContainer = document.getElementById('requestList'); if (requests.length === 0) reqContainer.innerHTML = '<div>Belum ada request</div>'; else { reqContainer.innerHTML = ''; requests.forEach((req, idx) => { reqContainer.innerHTML += `<div class="request-item"><span>${escapeHtml(req.text)}</span><span style="background:${!req.answer ? '#f39c12' : (req.answer === 'YA' ? '#00ff88' : '#ff3366')}">${req.answer || 'PENDING'}</span><button class="delete-req" data-idx="${idx}">🗑️</button></div>`; }); document.querySelectorAll('.delete-req').forEach(btn => { btn.addEventListener('click', (e) => { let idx = parseInt(btn.dataset.idx); requests.splice(idx, 1); updateAllUI(); saveData(); }); }); }
+        const achGrid = document.getElementById('achievementGrid'); const achList = [{ id: 'firstSpin', name: 'First Spin', icon: '🎲' }, { id: 'tenSpins', name: '10 Spins', icon: '🔟' }, { id: 'fiftySpins', name: '50 Spins', icon: '🎯' }, { id: 'hundredSpins', name: '100 Spins', icon: '💯' }, { id: 'firstRequest', name: 'First Request', icon: '📝' }, { id: 'fiveRequests', name: '5 Requests', icon: '📚' }, { id: 'firstType', name: 'First Type', icon: '⌨️' }, { id: 'firstSuit', name: 'First Suit', icon: '✊' }, { id: 'firstDice', name: 'First Dice', icon: '🎲' }, { id: 'firstSnakes', name: 'First Snakes', icon: '🐍' }, { id: 'firstLudo', name: 'First Ludo', icon: '🏆' }, { id: 'firstBoxing', name: 'First Boxing', icon: '🥊' }, { id: 'firstRace', name: 'First Race', icon: '🏎️' }, { id: 'firstMole', name: 'First Mole', icon: '🐭' }, { id: 'firstCooler', name: 'Cooler HP', icon: '❄️' }, { id: 'firstAdventure', name: 'Petualang', icon: '🗺️' }, { id: 'firstTicTacToe', name: 'Tic Tac Toe', icon: '⭕' }];
+        achGrid.innerHTML = ''; achList.forEach(ach => { const unlocked = achievements[ach.id] || false; achGrid.innerHTML += `<div class="achievement-card ${unlocked ? 'unlocked' : ''}"><div class="achievement-icon">${ach.icon}</div><div class="achievement-name">${ach.name}</div></div>`; });
+        const soundToggle = document.getElementById('soundToggle'); if (soundToggle) soundToggle.className = `toggle-switch ${soundEnabled ? 'active' : ''}`;
+        const darkToggle = document.getElementById('darkModeToggle'); if (darkToggle) darkToggle.className = `toggle-switch ${darkMode ? 'active' : ''}`;
+    }
+    function escapeHtml(str) { return str.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[m]); }
+    function updateCustomOptionsUI() { const container = document.getElementById('customOptionsContainer'); container.innerHTML = ''; customOptions.forEach((opt, idx) => { const div = document.createElement('div'); div.className = 'custom-option-input'; div.innerHTML = `<input type="text" class="option-text" value="${escapeHtml(opt)}"><button class="remove-option" data-idx="${idx}">✖</button>`; container.appendChild(div); }); document.querySelectorAll('.remove-option').forEach(btn => { btn.addEventListener('click', (e) => { let idx = parseInt(btn.dataset.idx); customOptions.splice(idx, 1); if (customOptions.length === 0) customOptions = ["Default"]; updateCustomOptionsUI(); saveData(); }); }); document.querySelectorAll('.option-text').forEach((inp, idx) => { inp.addEventListener('change', (e) => { customOptions[idx] = e.target.value.trim(); if (!customOptions[idx]) customOptions[idx] = "?"; saveData(); }); }); }
+    function spinGacha() { playClickSound(); const answerEl = document.getElementById('answer'), resultBox = document.querySelector('#gacha .result-box'); answerEl.classList.add('spinning'); resultBox.classList.add('spinning'); let spins = 0; const interval = setInterval(() => { const preview = customOptions[Math.floor(Math.random() * customOptions.length)]; answerEl.innerText = preview; spins++; if (spins >= 10) { clearInterval(interval); const final = customOptions[Math.floor(Math.random() * customOptions.length)]; answerEl.innerText = final; answerEl.classList.remove('spinning'); resultBox.classList.remove('spinning'); totalSpin++; const rand = Math.random() < 0.5; if (rand) { totalYa++; currentStreak++; } else { totalTidak++; currentStreak = 0; } if (currentStreak > maxStreak) maxStreak = currentStreak; history.unshift(final.length > 10 ? final.substring(0, 10) + ".." : final); if (history.length > 100) history.pop(); requests.forEach(r => { if (!r.answer) r.answer = customOptions[Math.floor(Math.random() * customOptions.length)]; }); updateAllUI(); saveData(); resultBox.style.transform = 'scale(1.02)'; setTimeout(() => resultBox.style.transform = 'scale(1)', 150); } }, 60); }
+    function addRequest() { const input = document.getElementById('requestInput'), text = input.value.trim(); if (!text) return; requests.push({ id: Date.now(), text, answer: null }); input.value = ''; updateAllUI(); saveData(); playClickSound(); }
+    function spinRequests() { const pending = requests.filter(r => !r.answer); if (pending.length === 0) return; const final = customOptions[Math.floor(Math.random() * customOptions.length)]; pending.forEach(r => r.answer = final); updateAllUI(); saveData(); alert(`${pending.length} request diproses: ${final}`); }
+    function sendTypeFree() { const text = document.getElementById('typeFreeTextarea').value.trim(); if (!text) return; typeFreeCount++; document.getElementById('typeFreeOutput').innerHTML = `<div>📨 ${new Date().toLocaleTimeString()}<br>${escapeHtml(text)}</div><div>Total: ${typeFreeCount}</div>`; document.getElementById('typeFreeTextarea').value = ''; updateAllUI(); saveData(); }
+
+    // stopwatch, timer, tetris, suit, dice, snakes, ludo, boxing, race, mole, cooler (sama seperti sebelumnya, dipertahankan)
+    let stopwatchTime = 0, stopwatchInt = null, stopwatchRun = false;
+    function stopwatchStart() { if (stopwatchRun) return; stopwatchRun = true; stopwatchInt = setInterval(() => { stopwatchTime += 10; let h = Math.floor(stopwatchTime / 3600000), m = Math.floor((stopwatchTime % 3600000) / 60000), s = Math.floor((stopwatchTime % 60000) / 1000), cs = Math.floor((stopwatchTime % 1000) / 10); document.getElementById('stopwatchDisplay').innerText = `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}.${cs.toString().padStart(2,'0')}`; }, 10); }
+    function stopwatchPause() { clearInterval(stopwatchInt); stopwatchRun = false; }
+    function stopwatchReset() { stopwatchPause(); stopwatchTime = 0; document.getElementById('stopwatchDisplay').innerText = '00:00:00.00'; document.getElementById('lapList').innerHTML = ''; }
+    function stopwatchLap() { if (!stopwatchRun) return; let lap = document.getElementById('stopwatchDisplay').innerText; let div = document.createElement('div'); div.innerText = lap; document.getElementById('lapList').appendChild(div); }
+    let timerRem = 0, timerInt = null, timerRun = false;
+    function timerStart() { if (timerRun) return; let mins = parseInt(document.getElementById('timerMinutes').value) || 0, secs = parseInt(document.getElementById('timerSeconds').value) || 0; if (timerRem === 0) timerRem = mins * 60 + secs; if (timerRem <= 0) return; timerRun = true; timerInt = setInterval(() => { if (timerRem > 0) { timerRem--; let m = Math.floor(timerRem / 60), s = timerRem % 60; document.getElementById('timerDisplay').innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`; if (timerRem === 0) { clearInterval(timerInt); timerRun = false; alert('⏰ Waktu habis!'); } } }, 1000); }
+    function timerPause() { clearInterval(timerInt); timerRun = false; }
+    function timerReset() { timerPause(); timerRem = 0; document.getElementById('timerDisplay').innerText = '00:00'; document.getElementById('timerMinutes').value = 0; document.getElementById('timerSeconds').value = 30; }
+    // Tetris
+    let tetrisGrid = Array(20).fill().map(() => Array(10).fill(0)), tetrisScore = 0, tetrisActive = null, tetrisNext = null;
+    const tetrisPieces = [{ shape: [[1, 1, 1, 1]], color: 'gold' }, { shape: [[1, 1], [1, 1]], color: 'yellow' }, { shape: [[0, 1, 0], [1, 1, 1]], color: 'purple' }];
+    function randomPiece() { const p = { ...tetrisPieces[Math.floor(Math.random() * tetrisPieces.length)] }; p.shape = p.shape.map(r => [...r]); return p; }
+    function drawTetris() { const board = document.getElementById('tetrisBoard'); board.innerHTML = ''; for (let y = 0; y < 20; y++) for (let x = 0; x < 10; x++) { const cell = document.createElement('div'); cell.className = 'tetris-cell'; if (tetrisGrid[y][x]) cell.classList.add('filled'); board.appendChild(cell); } if (tetrisActive) for (let y = 0; y < tetrisActive.shape.length; y++) for (let x = 0; x < tetrisActive.shape[0].length; x++) if (tetrisActive.shape[y][x]) { const idx = (tetrisActive.y + y) * 10 + (tetrisActive.x + x); if (idx >= 0 && idx < 200) board.children[idx].classList.add('filled'); } const nextBoard = document.getElementById('tetrisNext'); nextBoard.innerHTML = ''; for (let y = 0; y < tetrisNext.shape.length; y++) for (let x = 0; x < tetrisNext.shape[0].length; x++) { const cell = document.createElement('div'); cell.className = 'tetris-cell'; if (tetrisNext.shape[y][x]) cell.classList.add('filled'); nextBoard.appendChild(cell); } }
+    function spawnPiece() { tetrisActive = { ...tetrisNext, x: Math.floor((10 - tetrisNext.shape[0].length) / 2), y: 0 }; tetrisNext = randomPiece(); drawTetris(); }
+    function tetrisReset() { tetrisGrid = Array(20).fill().map(() => Array(10).fill(0)); tetrisScore = 0; document.getElementById('tetrisScore').innerText = '0'; tetrisNext = randomPiece(); spawnPiece(); }
+    function playSuit(c) { let comp = ['batu', 'gunting', 'kertas'][Math.floor(Math.random() * 3)]; let result = ''; if (c === comp) result = 'Seri'; else if ((c === 'batu' && comp === 'gunting') || (c === 'gunting' && comp === 'kertas') || (c === 'kertas' && comp === 'batu')) result = 'Menang!'; else result = 'Kalah!'; document.getElementById('suitResult').innerHTML = `Kamu: ${c} | Komputer: ${comp}<br>${result}`; playClickSound(); if (!achievements.firstSuit) { achievements.firstSuit = true; updateAllUI(); } }
+    function rollDice() { let val = Math.floor(Math.random() * 6) + 1; document.getElementById('diceValue').innerHTML = `🎲 ${val}`; playClickSound(); if (!achievements.firstDice) { achievements.firstDice = true; updateAllUI(); } }
+    // Snakes
+    let slPlayers = [], slCurrent = 0, slGame = false, slMap = { 16: 6, 47: 26, 49: 11, 56: 53, 62: 19, 64: 60, 87: 24, 93: 73, 95: 75, 98: 78, 1: 38, 4: 14, 9: 31, 21: 42, 28: 84, 36: 44, 51: 67, 71: 91, 80: 100 };
+    function buildSLBoard() { let board = document.getElementById('slBoard'); board.innerHTML = ''; for (let i = 100; i >= 1; i--) { let cell = document.createElement('div'); cell.className = 'sl-cell'; for (let p = 0; p < slPlayers.length; p++) if (slPlayers[p].pos === i) cell.classList.add(`player${p + 1}`); cell.innerText = i; board.appendChild(cell); } }
+    function slRoll() { if (!slGame) { let cnt = parseInt(document.getElementById('slPlayerCount').value); slPlayers = []; for (let i = 0; i < cnt; i++) slPlayers.push({ pos: 1 }); slCurrent = 0; slGame = true; } let dice = Math.floor(Math.random() * 6) + 1; document.getElementById('slDiceValue').innerText = dice; let newPos = slPlayers[slCurrent].pos + dice; if (newPos > 100) newPos = slPlayers[slCurrent].pos; if (slMap[newPos]) newPos = slMap[newPos]; slPlayers[slCurrent].pos = newPos; buildSLBoard(); if (newPos === 100) { alert(`Pemain ${slCurrent + 1} menang!`); slGame = false; if (!achievements.firstSnakes) { achievements.firstSnakes = true; updateAllUI(); } } else slCurrent = (slCurrent + 1) % slPlayers.length; document.getElementById('slStatus').innerHTML = `Giliran: Pemain ${slCurrent + 1}`; }
+    function slReset() { slGame = false; slPlayers = []; buildSLBoard(); document.getElementById('slStatus').innerHTML = 'Pilih jumlah pemain'; }
+    // Ludo
+    let ludoP1 = 0, ludoP2 = 0, ludoTurn = 0, ludoWin = false;
+    function buildLudo() { let board = document.getElementById('ludoBoard'); board.innerHTML = ''; for (let i = 0; i < 52; i++) { let cell = document.createElement('div'); cell.className = 'ludo-cell'; if (ludoP1 === i) cell.classList.add('p1'); if (ludoP2 === i) cell.classList.add('p2'); cell.innerText = i + 1; board.appendChild(cell); } }
+    function rollLudo() { if (ludoWin) return; let dice = Math.floor(Math.random() * 6) + 1; document.getElementById('ludoDiceValue').innerText = dice; let newPos = (ludoTurn === 0 ? ludoP1 : ludoP2) + dice; if (newPos >= 52) { if (newPos === 52) { alert(`Pemain ${ludoTurn === 0 ? 'Merah' : 'Biru'} menang!`); ludoWin = true; if (!achievements.firstLudo) { achievements.firstLudo = true; updateAllUI(); } } else newPos = (ludoTurn === 0 ? ludoP1 : ludoP2); } if (ludoTurn === 0) ludoP1 = newPos; else ludoP2 = newPos; ludoTurn = 1 - ludoTurn; buildLudo(); document.getElementById('ludoStatus').innerHTML = `Giliran: ${ludoTurn === 0 ? 'Merah' : 'Biru'}`; playClickSound(); }
+    function resetLudo() { ludoP1 = 0; ludoP2 = 0; ludoTurn = 0; ludoWin = false; buildLudo(); document.getElementById('ludoStatus').innerHTML = 'Giliran: Merah'; document.getElementById('ludoDiceValue').innerText = '-'; }
+    // Boxing
+    let p1Health = 100, p2Health = 100, p1Max = 100, p2Max = 100;
+    function updateBoxingUI() { document.getElementById('p1HealthFill').style.width = (p1Health / p1Max) * 100 + '%'; document.getElementById('p2HealthFill').style.width = (p2Health / p2Max) * 100 + '%'; document.getElementById('p1HealthText').innerHTML = `${p1Health} / ${p1Max} HP`; document.getElementById('p2HealthText').innerHTML = `${p2Health} / ${p2Max} HP`; }
+    function boxingPunch(att) { if (p1Health <= 0 || p2Health <= 0) return; let dmg = Math.floor(Math.random() * 15) + 10; if (att === 1) { p2Health = Math.max(0, p2Health - dmg); document.getElementById('boxingLog').innerHTML = `⚡ P1 pukul! Damage ${dmg}`; } else { p1Health = Math.max(0, p1Health - dmg); document.getElementById('boxingLog').innerHTML = `⚡ P2 pukul! Damage ${dmg}`; } updateBoxingUI(); if (p1Health <= 0) document.getElementById('boxingLog').innerHTML += '<br>🥊 PEMENANG: P2!'; if (p2Health <= 0) document.getElementById('boxingLog').innerHTML += '<br>🥊 PEMENANG: P1!'; playClickSound(); }
+    function boxingReset() { p1Max = parseInt(document.getElementById('p1MaxHpSlider').value); p2Max = parseInt(document.getElementById('p2MaxHpSlider').value); p1Health = p1Max; p2Health = p2Max; updateBoxingUI(); document.getElementById('boxingLog').innerHTML = 'Pertandingan dimulai ulang!'; }
+    // Race
+    let raceInt = null;
+    function raceStart() { if (raceInt) clearInterval(raceInt); let cnt = parseInt(document.getElementById('racePlayers').value); let pos = Array(cnt).fill(0); let track = document.getElementById('raceTrack'); track.innerHTML = ''; for (let i = 0; i < cnt; i++) { let div = document.createElement('div'); div.className = 'race-car'; div.innerHTML = `🏎️ P${i + 1} <span>0m</span>`; track.appendChild(div); } raceInt = setInterval(() => { for (let i = 0; i < cnt; i++) { if (pos[i] < 100) { pos[i] = Math.min(100, pos[i] + Math.floor(Math.random() * 15) + 5); track.children[i].querySelector('span').innerText = Math.floor(pos[i]) + 'm'; if (pos[i] >= 100) { clearInterval(raceInt); document.getElementById('raceStatus').innerHTML = `🏆 Pemenang: P${i + 1}!`; if (!achievements.firstRace) { achievements.firstRace = true; updateAllUI(); } break; } } } }, 100); playClickSound(); }
+    // Mole
+    let moleScore = 0, moleActive = false, moleInt = null, moleTimerInt = null;
+    function createMoleGrid() { let grid = document.getElementById('moleGrid'); grid.innerHTML = ''; for (let i = 0; i < 9; i++) { let hole = document.createElement('div'); hole.className = 'mole-hole'; hole.addEventListener('click', () => { if (moleActive && hole.classList.contains('active')) { moleScore++; document.getElementById('moleScore').innerText = moleScore; hole.classList.remove('active'); hole.innerText = ''; playClickSound(); } }); grid.appendChild(hole); } }
+    function startMole() { if (moleActive) return; moleScore = 0; moleActive = true; document.getElementById('moleScore').innerText = '0'; if (moleInt) clearInterval(moleInt); let speed = parseInt(document.getElementById('moleSpeed').value); moleInt = setInterval(() => { let holes = document.querySelectorAll('.mole-hole'); holes.forEach(h => { h.classList.remove('active'); h.innerText = ''; }); let rand = Math.floor(Math.random() * 9); holes[rand].classList.add('active'); holes[rand].innerText = '🐭'; }, speed); let time = 30; moleTimerInt = setInterval(() => { time--; document.getElementById('moleTimer').innerText = `Waktu: ${time}s`; if (time <= 0) { stopMole(); alert(`Game selesai! Skor: ${moleScore}`); if (moleScore > 0 && !achievements.firstMole) { achievements.firstMole = true; updateAllUI(); } } }, 1000); playClickSound(); }
+    function stopMole() { if (moleInt) clearInterval(moleInt); if (moleTimerInt) clearInterval(moleTimerInt); moleActive = false; document.querySelectorAll('.mole-hole').forEach(h => { h.classList.remove('active'); h.innerText = ''; }); }
+    // Cooler
+    let coolerInt = null;
+    function updateCooler() { let temp = Math.floor(Math.random() * 35) + 40; document.getElementById('cpuTemp').innerHTML = temp + '°C'; let percent = (temp - 30) / 50 * 100; if (percent > 100) percent = 100; if (percent < 0) percent = 0; document.getElementById('tempBarFill').style.width = percent + '%'; let fan = document.getElementById('coolerFan'); if (temp > 65) { fan.classList.add('spin'); fan.style.animationDuration = '0.3s'; } else if (temp > 50) { fan.classList.add('spin'); fan.style.animationDuration = '0.6s'; } else fan.classList.remove('spin'); let rec = document.getElementById('coolerRecommend'); if (temp > 65) rec.innerHTML = '⚠️ Suhu sangat panas! Aktifkan pendingin!'; else if (temp > 55) rec.innerHTML = '🌡️ Suhu tinggi, kurangi beban HP.'; else rec.innerHTML = '✅ Suhu normal, HP aman.'; if (!achievements.firstCooler) { achievements.firstCooler = true; updateAllUI(); } }
+    function coolDown() { let cur = parseInt(document.getElementById('cpuTemp').innerText); if (isNaN(cur)) cur = 60; let newTemp = Math.max(30, cur - Math.floor(Math.random() * 15) - 5); document.getElementById('cpuTemp').innerHTML = newTemp + '°C'; let percent = (newTemp - 30) / 50 * 100; if (percent > 100) percent = 100; if (percent < 0) percent = 0; document.getElementById('tempBarFill').style.width = percent + '%'; document.getElementById('coolerMessage').innerHTML = '<div class="message success">🌀 Suhu turun ke ' + newTemp + '°C</div>'; setTimeout(() => document.getElementById('coolerMessage').innerHTML = '', 2000); playClickSound(); }
+
+    // ========== TIC TAC TOE DENGAN DIFFICULTY ==========
+    let tttMode = 'pvp'; // 'pvp' or 'pvb'
+    let tttDifficulty = 'easy'; // 'easy', 'medium', 'hard'
+    let tttBoardArr = ['', '', '', '', '', '', '', '', ''];
+    let tttCurrentPlayer = 'X';
+    let tttGameActive = true;
+
+    function renderTTT() {
+        const boardDiv = document.getElementById('tttBoard');
+        boardDiv.innerHTML = '';
+        for (let i = 0; i < 9; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'ttt-cell';
+            cell.innerText = tttBoardArr[i];
+            cell.addEventListener('click', () => tttMakeMove(i));
+            boardDiv.appendChild(cell);
+        }
+    }
+
+    function tttMakeMove(idx) {
+        if (!tttGameActive) return;
+        if (tttBoardArr[idx] !== '') return;
+        if (tttMode === 'pvb' && tttCurrentPlayer === 'O') return; // giliran bot
+        tttBoardArr[idx] = tttCurrentPlayer;
+        renderTTT();
+        let winner = tttCheckWinner();
+        if (winner) {
+            document.getElementById('tttStatus').innerHTML = `🏆 ${winner === 'X' ? 'Player X' : 'Player O'} MENANG! 🏆`;
+            tttGameActive = false;
+            if (!achievements.firstTicTacToe) { achievements.firstTicTacToe = true; updateAllUI(); }
+            return;
+        }
+        if (!tttBoardArr.includes('')) {
+            document.getElementById('tttStatus').innerHTML = '😮 Seri!';
+            tttGameActive = false;
+            return;
+        }
+        tttCurrentPlayer = tttCurrentPlayer === 'X' ? 'O' : 'X';
+        document.getElementById('tttStatus').innerHTML = `Giliran: ${tttCurrentPlayer === 'X' ? 'Player X' : 'Player O'}`;
+        if (tttMode === 'pvb' && tttCurrentPlayer === 'O' && tttGameActive) {
+            setTimeout(() => tttBotMove(), 300);
+        }
+    }
+
+    function tttCheckWinner() {
+        const winPatterns = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+        for (let p of winPatterns) {
+            if (tttBoardArr[p[0]] && tttBoardArr[p[0]] === tttBoardArr[p[1]] && tttBoardArr[p[1]] === tttBoardArr[p[2]]) return tttBoardArr[p[0]];
+        }
+        return null;
+    }
+
+    function tttBotMove() {
+        if (!tttGameActive) return;
+        let empty = [];
+        for (let i = 0; i < 9; i++) if (tttBoardArr[i] === '') empty.push(i);
+        if (empty.length === 0) return;
+        let move = -1;
+        if (tttDifficulty === 'easy') {
+            // random
+            move = empty[Math.floor(Math.random() * empty.length)];
+        } else if (tttDifficulty === 'medium') {
+            // coba blokir player menang atau menang sendiri
+            move = tttGetBestMove(true);
+        } else { // hard (minimax)
+            move = tttMinimax(tttBoardArr, 'O').index;
+            if (move === undefined) move = empty[0];
+        }
+        if (move === -1) move = empty[Math.floor(Math.random() * empty.length)];
+        tttBoardArr[move] = 'O';
+        renderTTT();
+        let winner = tttCheckWinner();
+        if (winner) {
+            document.getElementById('tttStatus').innerHTML = `🏆 ${winner === 'X' ? 'Player X' : 'Player O'} MENANG! 🏆`;
+            tttGameActive = false;
+            if (!achievements.firstTicTacToe) { achievements.firstTicTacToe = true; updateAllUI(); }
+            return;
+        }
+        if (!tttBoardArr.includes('')) {
+            document.getElementById('tttStatus').innerHTML = '😮 Seri!';
+            tttGameActive = false;
+            return;
+        }
+        tttCurrentPlayer = 'X';
+        document.getElementById('tttStatus').innerHTML = 'Giliran: Player X';
+    }
+
+    // Medium: cari kemenangan atau blokir
+    function tttGetBestMove(block = true) {
+        // cek menang
+        for (let i = 0; i < 9; i++) {
+            if (tttBoardArr[i] === '') {
+                tttBoardArr[i] = 'O';
+                if (tttCheckWinner() === 'O') { tttBoardArr[i] = ''; return i; }
+                tttBoardArr[i] = '';
+            }
+        }
+        // blokir player
+        if (block) {
+            for (let i = 0; i < 9; i++) {
+                if (tttBoardArr[i] === '') {
+                    tttBoardArr[i] = 'X';
+                    if (tttCheckWinner() === 'X') { tttBoardArr[i] = ''; return i; }
+                    tttBoardArr[i] = '';
+                }
+            }
+        }
+        // tengah
+        if (tttBoardArr[4] === '') return 4;
+        // sudut
+        const corners = [0,2,6,8];
+        for (let c of corners) if (tttBoardArr[c] === '') return c;
+        return -1;
+    }
+
+    // Minimax untuk hard (AI sempurna)
+    function tttMinimax(board, player) {
+        let winner = tttCheckWinnerOnBoard(board);
+        if (winner === 'X') return { score: -10 };
+        if (winner === 'O') return { score: 10 };
+        let isDraw = true;
+        for (let i = 0; i < 9; i++) if (board[i] === '') { isDraw = false; break; }
+        if (isDraw) return { score: 0 };
+        let moves = [];
+        for (let i = 0; i < 9; i++) {
+            if (board[i] === '') {
+                let newBoard = [...board];
+                newBoard[i] = player;
+                let result = tttMinimax(newBoard, player === 'O' ? 'X' : 'O');
+                moves.push({ index: i, score: result.score });
+            }
+        }
+        let bestMove = null;
+        if (player === 'O') {
+            let bestScore = -Infinity;
+            for (let m of moves) if (m.score > bestScore) { bestScore = m.score; bestMove = m; }
+        } else {
+            let bestScore = Infinity;
+            for (let m of moves) if (m.score < bestScore) { bestScore = m.score; bestMove = m; }
+        }
+        return bestMove;
+    }
+
+    function tttCheckWinnerOnBoard(board) {
+        const winPatterns = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+        for (let p of winPatterns) {
+            if (board[p[0]] && board[p[0]] === board[p[1]] && board[p[1]] === board[p[2]]) return board[p[0]];
+        }
+        return null;
+    }
+
+    function tttReset() {
+        tttBoardArr = ['', '', '', '', '', '', '', '', ''];
+        tttCurrentPlayer = 'X';
+        tttGameActive = true;
+        renderTTT();
+        document.getElementById('tttStatus').innerHTML = tttMode === 'pvp' ? 'Player X mulai (PVP)' : `Player X vs Bot (Difficulty: ${tttDifficulty})`;
+    }
+
+    function tttSetMode(mode) {
+        tttMode = mode;
+        tttReset();
+    }
+
+    function tttSetDifficulty(diff) {
+        tttDifficulty = diff;
+        if (tttMode === 'pvb') tttReset();
+    }
+
+    // ========== ADVENTURE DENGAN BANYAK JALUR, MENEGANGKAN, PILIHAN MAUT ==========
+    let advState = { node: 'start', score: 0, health: 3, inventory: [], ended: false };
+    const advNodes = {
+        start: { text: "Kamu terbangun di ruang bawah tanah gelap. Bau anyir menusuk hidung. Di depanmu ada 4 pintu: kayu, besi, batu, dan rumah sakit.", choices: [
+            { text: "🚪 Pintu Kayu", next: "wood", effect: s => s },
+            { text: "🛡️ Pintu Besi", next: "iron", effect: s => s },
+            { text: "⛰️ Pintu Batu", next: "stone", effect: s => s },
+            { text: "🏥 Pintu Rumah Sakit", next: "hospital", effect: s => s }
+        ] },
+        wood: { text: "Pintu kayu terbuka, ruangan berisi penuh jebakan. Kamu harus memilih.", choices: [
+            { text: "Ambil pedang di dinding", next: "sword_trap", effect: s => s },
+            { text: "Lompat ke jendela", next: "window_escape", effect: s => { s.health--; return s; } },
+            { text: "Bakar pintu", next: "fire_trap", effect: s => { s.health -= 2; return s; } }
+        ] },
+        sword_trap: { text: "Pedang itu beracun! Kamu keracunan (-1 health, +5 skor)", end: true, finalScore: 5, effectEnd: s => { s.health--; return s; } },
+        window_escape: { text: "Kamu jatuh dari lantai 2, patah kaki (-1 health), tapi selamat.", end: true, finalScore: 2, effectEnd: s => { s.health--; return s; } },
+        fire_trap: { text: "Api membakar sekujur tubuhmu! Kamu tewas.", end: true, finalScore: 0, effectEnd: s => { s.health = 0; return s; } },
+        iron: { text: "Pintu besi terkunci. Kamu mendengar suara naga di baliknya. Pilih:", choices: [
+            { text: "Teriak minta tolong", next: "scream", effect: s => s },
+            { text: "Cari kunci di sekitar", next: "key", effect: s => s },
+            { text: "Dorong pintu dengan kuat", next: "push", effect: s => { s.health--; return s; } }
+        ] },
+        scream: { text: "Naga keluar dan membakarmu! Kamu tewas.", end: true, finalScore: 0, effectEnd: s => { s.health = 0; return s; } },
+        key: { text: "Kamu menemukan kunci di bawah keset. Pintu terbuka dan kamu selamat! (+10 skor)", end: true, finalScore: 10 },
+        push: { text: "Pintu ambruk menimpamu, kamu cedera (-2 health) tapi berhasil lolos.", end: true, finalScore: 3, effectEnd: s => { s.health -= 2; return s; } },
+        stone: { text: "Di balik pintu batu, ada altar misterius. Kamu bisa mempersembahkan sesuatu.", choices: [
+            { text: "Berikan darahmu", next: "blood", effect: s => { s.health -= 2; s.score += 15; return s; } },
+            { text: "Berikan emas (tidak punya)", next: "gold_fail", effect: s => s },
+            { text: "Pergi diam-diam", next: "leave_stone", effect: s => { s.score += 5; return s; } }
+        ] },
+        blood: { text: "Altar menerima darahmu dan memberimu kekuatan. (+15 skor, -2 health)", end: true, finalScore: 15, effectEnd: s => { s.health -= 2; return s; } },
+        gold_fail: { text: "Kamu tidak punya emas. Altar murka dan melempar batu, kamu tewas!", end: true, finalScore: 0, effectEnd: s => { s.health = 0; return s; } },
+        leave_stone: { text: "Kamu pergi sebelum marabahaya, mendapat hikmah (+5 skor)", end: true, finalScore: 5 },
+        hospital: { text: "Rumah sakit penuh zombie. Kamu bisa melawan atau sembunyi.", choices: [
+            { text: "⚔️ Lawan zombie", next: "fight_zombie", effect: s => s },
+            { text: "🚪 Sembunyi di lemari", next: "hide", effect: s => s }
+        ] },
+        fight_zombie: { text: "Kamu berhasil membunuh zombie tapi tergigit (+5 skor, -1 health)", end: true, finalScore: 5, effectEnd: s => { s.health--; return s; } },
+        hide: { text: "Zombie menemukanmu dan memakammu! Kamu tewas.", end: true, finalScore: 0, effectEnd: s => { s.health = 0; return s; } },
+        // tambahan agar banyak jalur
+    };
+
+    function renderAdventure() {
+        const node = advNodes[advState.node];
+        if (!node) { document.getElementById('advStory').innerHTML = 'Node tidak ditemukan. Reset petualangan.'; return; }
+        if (node.end) {
+            advState.ended = true;
+            if (node.finalScore) advState.score += node.finalScore;
+            if (node.effectEnd) advState = node.effectEnd(advState);
+            document.getElementById('advStory').innerHTML = node.text + `<br><br>Skor akhir: ${advState.score}<br>Nyawa: ${advState.health}<br>Item: ${advState.inventory.join(', ') || 'kosong'}`;
+            document.getElementById('advButtons').innerHTML = '';
+            document.getElementById('advScore').innerText = advState.score;
+            document.getElementById('advHealth').innerText = advState.health;
+            document.getElementById('advInv').innerText = advState.inventory.join(', ') || '-';
+            if (!achievements.firstAdventure) { achievements.firstAdventure = true; updateAllUI(); }
+            return;
+        }
+        document.getElementById('advStory').innerHTML = node.text + `<br><br>Skor: ${advState.score} | ❤️ ${advState.health} | 🎒 ${advState.inventory.join(', ') || '-'}`;
+        let btns = document.getElementById('advButtons'); btns.innerHTML = '';
+        node.choices.forEach(c => {
+            let btn = document.createElement('button'); btn.className = 'adv-btn'; btn.innerText = c.text;
+            btn.onclick = () => {
+                if (c.effect) advState = c.effect(advState);
+                advState.node = c.next;
+                renderAdventure();
+            };
+            btns.appendChild(btn);
+        });
+    }
+
+    function resetAdventure() { advState = { node: 'start', score: 0, health: 3, inventory: [], ended: false }; document.getElementById('advScore').innerText = '0'; document.getElementById('advHealth').innerText = '3'; document.getElementById('advInv').innerText = '-'; renderAdventure(); }
+
+    // Calculator
+    let calcExpr = ''; function updateCalcDisplay() { document.getElementById('calcDisplay').innerText = calcExpr || '0'; }
+    document.querySelectorAll('[data-num]').forEach(btn => btn.addEventListener('click', () => { calcExpr += btn.dataset.num; updateCalcDisplay(); playClickSound(); }));
+    document.querySelectorAll('[data-op]').forEach(btn => btn.addEventListener('click', () => { calcExpr += btn.dataset.op; updateCalcDisplay(); playClickSound(); }));
+    document.getElementById('calcClear').addEventListener('click', () => { calcExpr = ''; updateCalcDisplay(); playClickSound(); });
+    document.getElementById('calcBack').addEventListener('click', () => { calcExpr = calcExpr.slice(0, -1); updateCalcDisplay(); playClickSound(); });
+    document.getElementById('calcEquals').addEventListener('click', () => { try { let res = eval(calcExpr.replace(/×/g, '*').replace(/÷/g, '/')); calcExpr = res.toString(); updateCalcDisplay(); } catch (e) { calcExpr = 'Error'; updateCalcDisplay(); setTimeout(() => { calcExpr = ''; updateCalcDisplay(); }, 1000); } playClickSound(); });
+
+    // Auth
+    function register() { let un = document.getElementById('regUsername').value.trim(), pw = document.getElementById('regPassword').value, cf = document.getElementById('regConfirm').value, msg = document.getElementById('registerMessage'); if (!un || !pw) { msg.innerHTML = '<div class="message error">Isi semua!</div>'; return; } if (pw !== cf) { msg.innerHTML = '<div class="message error">Password tidak cocok!</div>'; return; } if (un.length < 3) { msg.innerHTML = '<div class="message error">Min 3 karakter!</div>'; return; } let users = JSON.parse(localStorage.getItem('gacha_users') || '{}'); if (users[un]) { msg.innerHTML = '<div class="message error">Username sudah ada!</div>'; return; } users[un] = pw; localStorage.setItem('gacha_users', JSON.stringify(users)); msg.innerHTML = '<div class="message success">✅ Berhasil! Silakan login.</div>'; updateHomeInfo(); }
+    function changePassword() { let old = document.getElementById('oldPassword').value, newp = document.getElementById('newPassword').value, conf = document.getElementById('confirmPassword').value, msg = document.getElementById('changePwMessage'); if (!old || !newp || !conf) { msg.innerHTML = '<div class="message error">Isi semua!</div>'; return; } if (newp !== conf) { msg.innerHTML = '<div class="message error">Password baru tidak cocok!</div>'; return; } let users = JSON.parse(localStorage.getItem('gacha_users') || '{}'); if (users[currentUser] !== old) { msg.innerHTML = '<div class="message error">Password lama salah!</div>'; return; } users[currentUser] = newp; localStorage.setItem('gacha_users', JSON.stringify(users)); msg.innerHTML = '<div class="message success">✅ Password diubah! Silakan login ulang.</div>'; setTimeout(() => logout(), 2000); }
+    function deleteAccount() { let un = document.getElementById('deleteUsername').value.trim(), pw = document.getElementById('deletePassword').value, msg = document.getElementById('deleteMessage'); if (!un || !pw) { msg.innerHTML = '<div class="message error">Isi semua!</div>'; return; } let users = JSON.parse(localStorage.getItem('gacha_users') || '{}'); if (!users[un]) { msg.innerHTML = '<div class="message error">Akun tidak ditemukan!</div>'; return; } if (users[un] !== pw) { msg.innerHTML = '<div class="message error">Password salah!</div>'; return; } if (un === currentUser) { msg.innerHTML = '<div class="message error">Tidak bisa hapus akun sendiri!</div>'; return; } if (confirm(`Hapus akun "${un}"?`)) { delete users[un]; localStorage.setItem('gacha_users', JSON.stringify(users)); delete expiredData[un]; localStorage.setItem('expired_dates', JSON.stringify(expiredData)); msg.innerHTML = '<div class="message success">✅ Akun dihapus!</div>'; updateHomeInfo(); } }
+    function showLoginAnimation() { return new Promise(r => { let div = document.createElement('div'); div.style.position = 'fixed'; div.style.top = '50%'; div.style.left = '50%'; div.style.transform = 'translate(-50%,-50%)'; div.style.background = 'black'; div.style.padding = '20px'; div.style.borderRadius = '50px'; div.style.zIndex = 10001; div.innerHTML = '✨ WEB MULTIFUNGSI BY IZZY ✨'; document.body.appendChild(div); setTimeout(() => { div.remove(); r(); }, 1500); }); }
+    async function login() { let un = document.getElementById('loginUsername').value.trim(), pw = document.getElementById('loginPassword').value, msg = document.getElementById('loginMessage'); let users = JSON.parse(localStorage.getItem('gacha_users') || '{}'); if (users[un] && users[un] === pw) { currentUser = un; localStorage.setItem('currentLoggedUser', un); loadUserData(); await showLoginAnimation(); document.getElementById('loginOverlay').style.display = 'none'; document.getElementById('appContainer').style.display = 'block'; playClickSound(); updateHomeInfo(); updateExpiredStatusUI(); updateExpireSectionUI(); tetrisReset(); createMoleGrid(); slReset(); resetLudo(); resetAdventure(); tttReset(); if (coolerInt) clearInterval(coolerInt); coolerInt = setInterval(() => { if (document.getElementById('cooler').classList.contains('active-page')) updateCooler(); }, 3000); } else { msg.innerHTML = '<div class="message error">Username atau password salah!</div>'; } }
+    function logout() { if (confirm('Logout?')) { localStorage.removeItem('currentLoggedUser'); currentUser = null; document.getElementById('loginOverlay').style.display = 'flex'; document.getElementById('appContainer').style.display = 'none'; if (coolerInt) clearInterval(coolerInt); closeDrawer(); } }
+    function updateExpireSectionUI() { let div = document.getElementById('expireSection'); if (currentUser === 'Izzy' || currentUser === 'Ganteng') div.style.display = 'block'; else div.style.display = 'none'; if (div.style.display === 'block') { let users = JSON.parse(localStorage.getItem('gacha_users') || '{}'); let sel = document.getElementById('expireUserSelect'); sel.innerHTML = ''; for (let u in users) { let opt = document.createElement('option'); opt.value = u; opt.textContent = u; sel.appendChild(opt); } } }
+    function setExpired() { let user = document.getElementById('expireUserSelect').value; let opt = document.getElementById('expireSelectOption').value; if (opt === 'none') delete expiredData[user]; else if (opt === '1h') expiredData[user] = Date.now() + 3600000; else if (opt === '1d') expiredData[user] = Date.now() + 86400000; else if (opt === '7d') expiredData[user] = Date.now() + 604800000; localStorage.setItem('expired_dates', JSON.stringify(expiredData)); document.getElementById('expireMessage').innerHTML = '<div class="message success">✅ Expired updated</div>'; updateExpiredStatusUI(); }
+
+    // Event Listeners
+    document.getElementById('menuButton').addEventListener('click', () => { document.getElementById('drawer').classList.toggle('open'); document.getElementById('drawerOverlay').classList.toggle('open'); });
+    document.getElementById('drawerOverlay').addEventListener('click', () => { document.getElementById('drawer').classList.remove('open'); document.getElementById('drawerOverlay').classList.remove('open'); });
+    document.getElementById('loginBtn').addEventListener('click', login); document.getElementById('registerBtn').addEventListener('click', register); document.getElementById('deleteAccountBtn').addEventListener('click', deleteAccount); document.getElementById('changePasswordBtn').addEventListener('click', changePassword); document.getElementById('setExpireBtn').addEventListener('click', setExpired);
+    document.getElementById('spinBtn').addEventListener('click', spinGacha); document.getElementById('addRequestBtn').addEventListener('click', addRequest); document.getElementById('spinRequestBtn').addEventListener('click', spinRequests); document.getElementById('typeFreeSendBtn').addEventListener('click', sendTypeFree); document.getElementById('logoutBtn').addEventListener('click', logout);
+    document.getElementById('resetAllBtn').addEventListener('click', () => { if (confirm('Reset semua data?')) { localStorage.clear(); location.reload(); } });
+    document.getElementById('soundToggle').addEventListener('click', () => { soundEnabled = !soundEnabled; updateAllUI(); saveData(); });
+    document.getElementById('darkModeToggle').addEventListener('click', () => { applyDarkMode(!darkMode); updateAllUI(); saveData(); });
+    document.getElementById('addOptionBtn').addEventListener('click', () => { customOptions.push("Pilihan Baru"); updateCustomOptionsUI(); saveData(); });
+    document.getElementById('stopwatchStart').addEventListener('click', stopwatchStart); document.getElementById('stopwatchPause').addEventListener('click', stopwatchPause); document.getElementById('stopwatchReset').addEventListener('click', stopwatchReset); document.getElementById('stopwatchLap').addEventListener('click', stopwatchLap);
+    document.getElementById('timerStart').addEventListener('click', timerStart); document.getElementById('timerPause').addEventListener('click', timerPause); document.getElementById('timerReset').addEventListener('click', timerReset);
+    document.getElementById('tetrisReset').addEventListener('click', tetrisReset); document.querySelectorAll('.suit-choice').forEach(btn => btn.addEventListener('click', () => playSuit(btn.dataset.suit))); document.getElementById('rollDiceBtn').addEventListener('click', rollDice);
+    document.getElementById('slRollDice').addEventListener('click', slRoll); document.getElementById('slReset').addEventListener('click', slReset);
+    document.getElementById('rollLudoDice').addEventListener('click', rollLudo); document.getElementById('resetLudo').addEventListener('click', resetLudo);
+    document.getElementById('boxingPunch1').addEventListener('click', () => boxingPunch(1)); document.getElementById('boxingPunch2').addEventListener('click', () => boxingPunch(2)); document.getElementById('boxingReset').addEventListener('click', boxingReset);
+    document.getElementById('raceStartBtn').addEventListener('click', raceStart);
+    document.getElementById('moleStart').addEventListener('click', startMole); document.getElementById('moleStop').addEventListener('click', stopMole); document.getElementById('moleSpeed').addEventListener('input', (e) => document.getElementById('speedValue').innerText = e.target.value);
+    document.getElementById('coolDownBtn').addEventListener('click', coolDown);
+    document.getElementById('tttReset').addEventListener('click', tttReset);
+    document.querySelectorAll('.ttt-mode-btn').forEach(btn => btn.addEventListener('click', () => tttSetMode(btn.dataset.mode)));
+    document.querySelectorAll('.ttt-diff-btn').forEach(btn => btn.addEventListener('click', () => tttSetDifficulty(btn.dataset.diff)));
+    document.getElementById('resetAdventure').addEventListener('click', resetAdventure);
+    document.addEventListener('keydown', (e) => { if (document.activeElement?.tagName !== 'TEXTAREA' && document.activeElement?.tagName !== 'INPUT' && e.code === 'Space') { e.preventDefault(); spinGacha(); } });
+    document.querySelectorAll('.drawer-btn').forEach(btn => { btn.addEventListener('click', () => { let pageId = btn.dataset.page; document.querySelectorAll('.drawer-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page')); document.getElementById(pageId).classList.add('active-page'); playClickSound(); closeDrawer(); if (pageId === 'home') updateHomeInfo(); if (pageId === 'tetris') tetrisReset(); if (pageId === 'snakes') slReset(); if (pageId === 'ludo') resetLudo(); if (pageId === 'adventure') resetAdventure(); if (pageId === 'ttt') tttReset(); }); });
+    function closeDrawer() { document.getElementById('drawer').classList.remove('open'); document.getElementById('drawerOverlay').classList.remove('open'); }
+    // Snow & Particles
+    const snowCanvas = document.getElementById('snowCanvas'); let snowCtx = snowCanvas.getContext('2d'), snowflakes = [];
+    function initSnow() { snowCanvas.width = window.innerWidth; snowCanvas.height = window.innerHeight; for (let i = 0; i < 300; i++) snowflakes.push({ x: Math.random() * snowCanvas.width, y: Math.random() * snowCanvas.height, r: Math.random() * 2.5 + 1, vx: (Math.random() * 0.8 + 0.2) * -1, vy: Math.random() * 1.5 + 0.3, op: Math.random() * 0.4 + 0.2 }); function drawSnow() { snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height); for (let f of snowflakes) { snowCtx.beginPath(); snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2); snowCtx.fillStyle = `rgba(255,255,255,${f.op})`; snowCtx.fill(); f.x += f.vx; f.y += f.vy; if (f.x < -20) f.x = snowCanvas.width + 20; if (f.y > snowCanvas.height + 20) f.y = -20; } requestAnimationFrame(drawSnow); } drawSnow(); window.addEventListener('resize', () => { snowCanvas.width = window.innerWidth; snowCanvas.height = window.innerHeight; }); }
+    initSnow(); for (let i = 0; i < 50; i++) { let p = document.createElement('div'); p.className = 'glow-particle'; let dir = (Math.random() - 0.5) * 2; p.style.setProperty('--dir', dir); p.style.left = Math.random() * 100 + '%'; p.style.animationDelay = Math.random() * 8 + 's'; document.body.appendChild(p); }
+    const savedUser = localStorage.getItem('currentLoggedUser'); if (savedUser && JSON.parse(localStorage.getItem('gacha_users') || '{}')[savedUser]) { currentUser = savedUser; loadUserData(); document.getElementById('loginOverlay').style.display = 'none'; document.getElementById('appContainer').style.display = 'block'; updateHomeInfo(); updateExpiredStatusUI(); updateExpireSectionUI(); tetrisReset(); createMoleGrid(); slReset(); resetLudo(); resetAdventure(); tttReset(); if (coolerInt) clearInterval(coolerInt); coolerInt = setInterval(() => { if (document.getElementById('cooler').classList.contains('active-page')) updateCooler(); }, 3000); } else { document.getElementById('loginOverlay').style.display = 'flex'; document.getElementById('appContainer').style.display = 'none'; }
+</script>
+</body>
+</html>
